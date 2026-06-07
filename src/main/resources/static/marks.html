@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enter Marks & Skills</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div style="padding: 20px; max-width: 600px; margin: 0 auto;">
+        <nav>
+            <span>🎓 Placement Predictor</span>
+            <div>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="result.html">Results</a>
+                <a onclick="logout()" style="cursor:pointer; color:red;">Logout</a>
+            </div>
+        </nav>
+
+        <div class="container" style="margin: 0;">
+            <h1>📝 Enter Your Details</h1>
+            <p class="subtitle">Fill in your academic details</p>
+
+            <div class="form-group">
+                <label>CGPA (out of 10)</label>
+                <input type="number" id="cgpa" step="0.01" 
+                       min="0" max="10" placeholder="e.g. 9.04"/>
+            </div>
+
+            <div class="form-group">
+                <label>Number of Internships</label>
+                <input type="number" id="internships" min="0" placeholder="e.g. 2"/>
+            </div>
+
+            <div class="form-group">
+                <label>Number of Projects</label>
+                <input type="number" id="projects" min="0" placeholder="e.g. 3"/>
+            </div>
+
+            <div class="form-group">
+                <label>Number of Backlogs</label>
+                <input type="number" id="backlogs" min="0" placeholder="e.g. 0"/>
+            </div>
+
+            <div class="form-group">
+                <label>Skills (comma separated)</label>
+                <input type="text" id="skills" 
+                       placeholder="e.g. Java, Python, SQL, React.js"/>
+            </div>
+
+            <button onclick="saveData()">💾 Save My Details</button>
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8080/api';
+        const email = localStorage.getItem('email');
+
+        if (!email) window.location.href = 'login.html';
+
+        async function saveData() {
+            const cgpa = parseFloat(document.getElementById('cgpa').value);
+            const internships = parseInt(document.getElementById('internships').value);
+            const projects = parseInt(document.getElementById('projects').value);
+            const backlogs = parseInt(document.getElementById('backlogs').value);
+            const skillsInput = document.getElementById('skills').value;
+            const skills = skillsInput.split(',').map(s => s.trim());
+
+            try {
+                const response = await fetch(`${BASE_URL}/student/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, cgpa, internships, projects, backlogs, skills })
+                });
+
+                const data = await response.text();
+                showMessage(data, 'success');
+                setTimeout(() => window.location.href = 'result.html', 1500);
+            } catch (error) {
+                showMessage('Failed to save data!', 'error');
+            }
+        }
+
+        function showMessage(msg, type) {
+            const el = document.getElementById('message');
+            el.textContent = msg;
+            el.className = `message ${type}`;
+            el.style.display = 'block';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

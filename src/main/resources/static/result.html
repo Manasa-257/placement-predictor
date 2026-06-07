@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Results</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div style="padding: 20px; max-width: 700px; margin: 0 auto;">
+        <nav>
+            <span>🎓 Placement Predictor</span>
+            <div>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="marks.html">Edit Details</a>
+                <a onclick="logout()" style="cursor:pointer; color:red;">Logout</a>
+            </div>
+        </nav>
+
+        <!-- Prediction Result -->
+        <div id="predictionBox"></div>
+
+        <!-- Skill Gap -->
+        <div class="card">
+            <h3>📊 Skill Gap Analysis</h3>
+            <div style="margin-bottom: 10px;">
+                <label>Select Company Type: </label>
+                <select id="tier" onchange="loadSkillGap()"
+                    style="padding: 8px; border-radius: 8px; border: 2px solid #667eea;">
+                    <option value="PRODUCT">Product (Google, Microsoft)</option>
+                    <option value="SERVICE">Service (TCS, Infosys)</option>
+                    <option value="STARTUP">Startup</option>
+                </select>
+            </div>
+            <div id="skillGapResult"></div>
+        </div>
+
+        <!-- Learning Path -->
+        <div class="card">
+            <h3>📚 Recommended Learning Path</h3>
+            <div id="learningPath"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8080/api';
+        const email = localStorage.getItem('email');
+
+        if (!email) window.location.href = 'login.html';
+
+        window.onload = function() {
+            loadPrediction();
+            loadSkillGap();
+        }
+
+        async function loadPrediction() {
+            try {
+                const response = await fetch(`${BASE_URL}/prediction/${email}`);
+                const data = await response.json();
+
+                const box = document.getElementById('predictionBox');
+                const isPlaced = data.status === 'PLACED';
+
+                box.innerHTML = `
+                    <div class="result-box ${isPlaced ? 'placed' : 'not-placed'}">
+                        <h2>${isPlaced ? '🎉 PLACED!' : '😔 NOT PLACED'}</h2>
+                        <p>${data.message}</p>
+                        <h3 style="margin-top:10px;">Probability: ${data.probability}%</h3>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('predictionBox').innerHTML = 
+                    '<p>Could not load prediction.</p>';
+            }
+        }
+
+        async function loadSkillGap() {
+            const tier = document.getElementById('tier').value;
+
+            try {
+                const response = await fetch(`${BASE_URL}/skillgap/${email}/${tier}`);
+                const data = await response.json();
+
+                let html = `<p><strong>Readiness:</strong> ${data.readinessLevel}</p>`;
+                html += '<p style="margin-top:10px;"><strong>Your Skills:</strong></p>';
+                data.yourSkills.forEach(skill => {
+                    html += `<span class="badge badge-green">${skill}</span>`;
+                });
+
+                if (data.missingSkills.length > 0) {
+                    html += '<p style="margin-top:10px;"><strong>Missing Skills:</strong></p>';
+                    data.missingSkills.forEach(skill => {
+                        html += `<span class="badge badge-red">${skill}</span>`;
+                    });
+                } else {
+                    html += '<p style="margin-top:10px; color:green;">✅ No missing skills!</p>';
+                }
+
+                document.getElementById('skillGapResult').innerHTML = html;
+                loadLearningPath(tier);
+            } catch (error) {
+                document.getElementById('skillGapResult').innerHTML = 
+                    '<p>Could not load skill gap.</p>';
+            }
+        }
+
+        async function loadLearningPath(tier) {
+            try {
+                const response = await fetch(`${BASE_URL}/learning/${email}/${tier}`);
+                const data = await response.json();
+
+                if (Object.keys(data.recommendedCourses).length === 0) {
+                    document.getElementById('learningPath').innerHTML = 
+                        '<p style="color:green;">✅ You are ready! No courses needed.</p>';
+                    return;
+                }
+
+                let html = '';
+                for (const [skill, courses] of Object.entries(data.recommendedCourses)) {
+                    html += `<p><strong>${skill}:</strong></p>`;
+                    courses.forEach(course => {
+                        html += `
+                            <div style="background:white; padding:10px; 
+                                border-radius:8px; margin:5px 0;">
+                                <span class="badge badge-blue">${course.platform}</span>
+                                <strong>${course.courseName}</strong>
+                                <p style="font-size:12px; color:#666;">
+                                    Duration: ${course.duration}
+                                </p>
+                                <a href="${course.url}" target="_blank" 
+                                   style="color:#667eea; font-size:13px;">
+                                   🔗 Start Learning
+                                </a>
+                            </div>
+                        `;
+                    });
+                }
+                document.getElementById('learningPath').innerHTML = html;
+            } catch (error) {
+                document.getElementById('learningPath').innerHTML = 
+                    '<p>Could not load learning path.</p>';
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
